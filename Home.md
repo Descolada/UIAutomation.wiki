@@ -11,4 +11,4 @@ UIAutomation is a Microsoft accessibility framework that allows interacting with
 4) Use one of the Find methods in combination with the unique characteristic(s) to get your element of interest from the starting point element
 5) Now you can get information about the element, or interact with it using Patterns
 
-## Continue on in this Wiki to find more about UIAutomation tree, elements, patterns, and more.
+[Continue on in this Wiki](https://github.com/Descolada/UIAutomation/wiki/Getting-started) to find more about UIAutomation tree, elements, patterns, and more.
