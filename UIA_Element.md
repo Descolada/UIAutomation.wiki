@@ -1,4 +1,4 @@
-An element is a small subtree of the whole UIA tree. An element can be a control like a Button, Edit, CheckBox, which can have children of its own. For example a Button element may have a child for an image or text inside the button. An element can also simply be a container for other elements, like a Pane or Table.
+An element is a node from the whole UIA tree, that might itself have child nodes. An element can be a control like a Button, Edit, CheckBox, which can also have children elements: for example a Button element may have a child for an image or text inside the button. An element can also simply be a container for other elements, like a Pane or Table.
 
 # Properties
 Information about an element can be accessed through properties. There are two types of properties: element properties and control pattern properties. 
@@ -75,14 +75,18 @@ GetClickablePointRelativeTo(relativeTo="") is a wrapper for GetClickablePoint(),
 GetParentHwnd() gets the parent window handle from the element.
 ### GetCurrentPos
 GetCurrentPos(relativeTo="") returns an object containing the x, y coordinates and width and height for the element: {x:x coordinate, y:y coordinate, w:width, h:height}. relativeTo can be client, window or screen, default is A_CoordModeMouse.
+### Highlight
+Highlight(displayTime:=2000, color:="Red", d:=4) draws a rectangle around the elements borders, which can be used for debugging purposes.
 
 ## Find/Wait methods
-### FindFirst
-FindFirst(c="", scope=0x4) retrieves the first child or descendant element that matches the specified condition. To learn more about conditions, check out the relevant section in this Wiki. scope must be one of TreeScope enumerations (default is TreeScope_Descendants := 0x4). 
-### FindAll
-FindAll(c="", scope=0x4) returns all UI Automation elements that satisfy the specified condition. scope must be one of TreeScope enums (default is TreeScope_Descendants := 0x4).
-### FindFirstBy
-FindFirstBy(expr, scope=0x4, matchMode=3, caseSensitive=True) uses FindFirst, but creates the condition from an expression.
+### FindFirst, FindAll
+FindFirst(c="", scope=0x4) 
+FindAll(c="", scope=0x4)
+FindFirst retrieves the first child or descendant element that matches the specified condition, FindAll returns all matching elements. To learn more about conditions, check out the relevant section in this Wiki. scope must be one of TreeScope enumerations (default is TreeScope_Descendants := 0x4). 
+### FindFirstBy, FindAllBy
+FindFirstBy(expr, scope=0x4, matchMode=3, caseSensitive=True) 
+FindAllBy(expr, scope=0x4, matchMode=3, caseSensitive=True)
+Uses FindFirst or FindAll, but creates the condition from an expression.
 
 	expr: 
 		Takes a value in the form of "PropertyId=matchvalue" to match a specific property with the value matchValue. PropertyId can be most properties from UIA_Enum.UIA_PropertyId method (for example Name, ControlType, AutomationId etc). 
@@ -113,5 +117,56 @@ FindFirstBy(expr, scope=0x4, matchMode=3, caseSensitive=True) uses FindFirst, bu
 		
 	caseSensitive:
 		If matching for a string, this will specify case-sensitivity.
+### FindFirstByName, FindAllByName
+FindFirstByName(name, scope=0x4, matchMode=3, caseSensitive=True) 
+FindAllByName(name, scope=0x4, matchMode=3, caseSensitive=True) 
+FindFirst/FindAll using UIA_NamePropertyId. "scope" is search scope, which can be any of UIA_Enum TreeScope values. "MatchMode" has same convention as window TitleMatchMode: 1=needs to start with the specified name, 2=can contain anywhere, 3=exact match, RegEx=regex match.
+### FindFirstByType, FindAllByType
+FindFirstByType(controlType, scope=0x4)
+FindAllByType(controlType, scope=0x4)
+FindFirst/FindAll using UIA_ControlTypeId. controlType can be the ControlTypeId numeric value, or in string form (eg "Button")
+### FindFirstByNameAndType 
+FindFirstByNameAndType(name, controlType, scope=0x4, matchMode=3, caseSensitive=True)
+FindAllByNameAndType(name, controlType, scope=0x4, matchMode=3, caseSensitive=True) 
+FindFirst/FindAll using UIA_NamePropertyId and UIA_ControlTypeId. controlType can be the ControlTypeId numeric value, or in string form (eg "Button"). scope is search scope, which can be any of UIA_Enum TreeScope values. matchMode has same convention as window TitleMatchMode: 1=needs to start with the specified name, 2=can contain anywhere, 3=exact match, RegEx=regex match
+### FindByPath
+FindByPath(searchPath="", c="")
+FindByPath gets an element by a relative "path" from a starting element. 
+1) To get the nth child of the starting element, set searchPath to "n". To get a deeper node, separate the numbers with a ".": "2.1" will get the second childs first child. This kind of path can easily be got from the UIA_Element.DumpAll() method, which returns a path in the same style (this is like the Acc path but for UIA, they are not compatible!).
+2) To get the nth parent of the starting element, use "Pn": "P2" will get the parent of the parent.
+3) To get sibling elements, put a "+" or "-" in front of "n": +2 will get the next sibling from the next sibling (calling GetNextSiblingElement twice). Using this after "Pn" doesn't require a "." separator ("P2.-1" == "P2-1").
+
+These conditions can also be combined:
+searchPath="P1-1.1.1.2" -> gets the parent element, then the previous sibling element of the parent, and then "1.1.2" gets the second child of the first childs first child. 
+
+c or condition argument can be used to only filter elements specified by the condition: 
+UIA_Element.FindByPath("+2", UIA_Interface.CreateCondition("ControlType", "Button")) will only consider "Button" controls and gets the second sibling button.
+### WaitElementExist
+WaitElementExist(expr, scope=0x4, matchMode=3, caseSensitive=True, timeOut=10000)
+WaitElementExistByName(name, scope=0x4, matchMode=3, caseSensitive=True, timeOut=10000)
+WaitElementExistByType(controlType, scope=0x4, timeOut=10000)
+WaitElementExistByNameAndType(name, controlType, scope=0x4, matchMode=3, caseSensitive=True, timeOut=10000)
+WaitElementExist, WaitElementExistByName, WaitElementExistByType, WaitElementExistByNameAndType call corresponding FindFirst functions (FindFirstBy, FindFirstByName etc) until the element is found, with a default timeout of 10 seconds.
 
 # Patterns
+Control patterns provide a way to interact with the element in a more specific way. For example, you use the InvokePattern for controls that can be invoked (such as buttons) and the ScrollPattern for controls that have scroll bars (such as list boxes, list views, or combo boxes). One element can have multiple patterns available, and child elements might not have the same patterns as the parent element.
+
+More comprehensive information is available at [Microsoft documentation](https://docs.microsoft.com/en-us/dotnet/framework/ui-automation/ui-automation-control-patterns-overview).
+
+## Some common patterns
+> Invoke, Selection, Value, RangeValue, Scroll, ScrollItem, ExpandCollapse, Grid, GridItem, MultipleView, Window, SelectionItem, Dock, Table, TableItem, Text, Toggle, Transform, LegacyIAccessible, ItemContainer
+
+This isn't an exhaustive list of available patterns, a more complete list is available in UIA_Enum class UIA_PatternIds. 
+## Getting patterns
+Patterns can be accessed in two ways:
+### GetCurrentPattern
+GetCurrentPattern(pattern, ByRef usedPattern="") takes in the pattern in string or numeric form. For example `element.GetCurrentPattern("Value")` would return a new UIA_ValuePattern object, which can be used to access all ValuePattern methods and properties. Similarly we could provide `UIA_Enum.UIA_ValuePatternId` (which has the value 10002) as input and get the same result.
+
+Some patterns have multiple versions available: TextPattern has UIA_TextPattern and UIA_TextPattern2, where the latter provides some extra methods along with all UIA_TextPattern methods. GetCurrentPattern by default returns the highest version available: `element.GetCurrentPattern("Text")` would return UIA_TextPattern2 if that is implemented by the element. To get a specific pattern version, include "Pattern" to the end: `element.GetCurrentPattern("TextPattern")` will get exactly UIA_TextPattern.
+
+usedPattern is set to the pattern actually used (to know which version of the pattern was used).
+
+### Pattern as property
+Patterns can also be gotten in property style: `element.ValuePattern` will return the UIA_ValuePattern object. With this method we always need to specify the patterns version.
+
+For more information about patterns, check out the Patterns section in this Wiki.
